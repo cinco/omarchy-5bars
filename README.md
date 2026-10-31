@@ -289,9 +289,10 @@ anchors match is used. Two things follow:
 ## Requirements
 
 Omarchy 4 (the Quickshell shell). Both generations of its bar are covered: the
-stable 4.0.x releases (checked against 4.0.5), and the pooled bar with the
-`centerBegin`/`center`/`centerEnd` sections and a `background` key that
-`omarchy-dev` ships from 4.0.0.r7083. No external dependencies, no daemons, no
+stable 4.0.x releases (checked against 4.0.5 and 4.0.6), and the pooled bar
+with the `centerBegin`/`center`/`centerEnd` sections and a `background` key,
+as `omarchy-dev` ships it from 4.0.0.r7442 and the 4.5.0 release candidates
+from rc2. No external dependencies, no daemons, no
 network access — everything happens inside `omarchy-shell` and `shell.json`.
 On a bar neither table matches, 5bars loads the stock bar and says why.
 

@@ -50,8 +50,26 @@
   {
     "label": "landBarDrag writes the profile",
     "count": 1,
-    "old": "    if (!move || JSON.stringify(layoutWidgets.sections) !== move.keys) return\n    if (!root.shell || typeof root.shell.mutateShellConfig !== \"function\") return\n    var expected = JSON.parse(move.keys)\n    var into = expected[move.to.region]\n    var before = move.to.index >= 0 ? into[move.to.index] : null\n    expected[move.from.region].splice(move.from.index, 1)\n    into.splice(before ? into.indexOf(before) : into.length, 0, move.key)\n    widgetMemo.expected = expected\n    try {\n      root.shell.mutateShellConfig(function(config) {\n        BarModel.moveEntry(config, move, function(entry) { return Util.normalizeLayoutEntry(entry) })\n      })\n    } finally {\n      widgetMemo.expected = null\n    }\n",
-    "new": "    if (!move || JSON.stringify(widgetsFor(move.screen).sections) !== move.keys) return\n    if (!root.shell || typeof root.shell.mutateShellConfig !== \"function\") return\n    var expected = JSON.parse(move.keys)\n    var into = expected[move.to.region]\n    var before = move.to.index >= 0 ? into[move.to.index] : null\n    expected[move.from.region].splice(move.from.index, 1)\n    into.splice(before ? into.indexOf(before) : into.length, 0, move.key)\n    var memo = memoFor(move.screen)\n    memo.expected = expected\n    try {\n      root.shell.mutateShellConfig(function(config) {\n        BarModel.moveEntry(root.profileConfig(config, move.screen), move, function(entry) { return Util.normalizeLayoutEntry(entry) })\n      })\n    } finally {\n      memo.expected = null\n    }\n"
+    "old": "    if (!move || JSON.stringify(layoutWidgets.sections) !== move.keys) return\n    var expected = JSON.parse(move.keys)\n    var into = expected[move.to.region]\n    var before = move.to.index >= 0 ? into[move.to.index] : null\n    expected[move.from.region].splice(move.from.index, 1)\n    into.splice(before ? into.indexOf(before) : into.length, 0, move.key)\n    writeLayout(expected, function(config) {\n      BarModel.moveEntry(config, move, function(entry) { return Util.normalizeLayoutEntry(entry) })\n    })\n",
+    "new": "    if (!move || JSON.stringify(widgetsFor(move.screen).sections) !== move.keys) return\n    var expected = JSON.parse(move.keys)\n    var into = expected[move.to.region]\n    var before = move.to.index >= 0 ? into[move.to.index] : null\n    expected[move.from.region].splice(move.from.index, 1)\n    into.splice(before ? into.indexOf(before) : into.length, 0, move.key)\n    writeLayout(expected, function(config) {\n      BarModel.moveEntry(root.profileConfig(config, move.screen), move, function(entry) { return Util.normalizeLayoutEntry(entry) })\n    }, move.screen)\n"
+  },
+  {
+    "label": "writeLayout holds the screen's memo",
+    "count": 1,
+    "old": "  function writeLayout(expected, edit) {\n    if (!root.shell || typeof root.shell.mutateShellConfig !== \"function\") return\n    widgetMemo.expected = expected\n    try {\n      root.shell.mutateShellConfig(edit)\n    } finally {\n      widgetMemo.expected = null\n    }\n  }",
+    "new": "  function writeLayout(expected, edit, screenName) {\n    if (!root.shell || typeof root.shell.mutateShellConfig !== \"function\") return\n    var memo = memoFor(screenName)\n    memo.expected = expected\n    try {\n      root.shell.mutateShellConfig(edit)\n    } finally {\n      memo.expected = null\n    }\n  }"
+  },
+  {
+    "label": "removal remembers its screen",
+    "count": 1,
+    "old": "    barRemoval = { key: sourceSlot.widgetKey, region: sourceSlot.region, id: entryId(sourceSlot.entry) }",
+    "new": "    barRemoval = { key: sourceSlot.widgetKey, region: sourceSlot.region, id: entryId(sourceSlot.entry), screen: windowScreenName(barDragWindow) }"
+  },
+  {
+    "label": "commitBarRemoval writes the profile",
+    "count": 1,
+    "old": "    var expected = JSON.parse(JSON.stringify(layoutWidgets.sections))\n    var list = expected[removal.region] || []\n    var index = list.indexOf(removal.key)\n    if (index < 0) return\n    list.splice(index, 1)\n    writeLayout(expected, function(config) {\n      BarModel.removeEntry(config, { region: removal.region, index: index, id: removal.id }, function(entry) { return Util.normalizeLayoutEntry(entry) })\n    })",
+    "new": "    var expected = JSON.parse(JSON.stringify(widgetsFor(removal.screen).sections))\n    var list = expected[removal.region] || []\n    var index = list.indexOf(removal.key)\n    if (index < 0) return\n    list.splice(index, 1)\n    writeLayout(expected, function(config) {\n      BarModel.removeEntry(root.profileConfig(config, removal.screen), { region: removal.region, index: index, id: removal.id }, function(entry) { return Util.normalizeLayoutEntry(entry) })\n    }, removal.screen)"
   },
   {
     "label": "surfaces follow enabledScreens",

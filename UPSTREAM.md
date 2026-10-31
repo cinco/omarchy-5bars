@@ -83,9 +83,9 @@ that edit in the table for that generation; do not hand-edit anything else.
 | | `edits.json` (pooled) | `edits-legacy.json` (legacy) |
 |---|---|---|
 | Base | `shell/plugins/bar/Bar.qml`, read from the installed package | same |
-| Verified against | omarchy-dev 4.0.0.r7083.g81fd2d2-1 | omarchy 4.0.5 (tag `v4.0.5`) |
-| That file's sha256 (first 16) | `33f359bfba0cd17d` | `a8f27b3d8f29f8b8` |
-| Edits | 30 | 35 |
+| Verified against | omarchy-dev 4.0.0.r7442.gbda3aaf-1; tag `v4.5.0-rc2` | omarchy 4.0.5 and 4.0.6 (same file) |
+| That file's sha256 (first 16) | `ec65a435df1f82af`; `57ff2f8839d2d292` | `a8f27b3d8f29f8b8` |
+| Edits | 33 | 35 |
 
 The legacy table is 5bars 1.1.1's, unchanged. It stays for as long as a stable
 release ships the bar before the pool; when none does, it can go. The panel
@@ -122,6 +122,21 @@ kept beside the new one instead of replaced:
   read it the way upstream does, and the pooled host calls `cycleBackground`
   where the legacy one calls `toggleTransparency`. The wrapper forwards both,
   together with `screenBarSizes`, which the pooled host now reads too.
+
+## Drag to remove (5bars 1.2.1)
+
+r7442 lets a widget be pulled off the bar to remove it, and routes both that
+and a drop through one writer, `writeLayout(expected, edit)`. Only the drop's
+anchor moved, but the removal was the bigger gap: it read the default's
+sections and wrote `config.bar.layout`, so pulling a widget off a screen with
+its own profile would have edited the default instead. `writeLayout` now takes
+the screen and holds that screen's memo, the removal records the screen it was
+pulled from, and both the drop and the removal edit the profile through
+`profileConfig()`, as the drop already did.
+
+The pooled table no longer matches r7083 (`v4.5.0-rc1`), whose drop has no
+`writeLayout`. That snapshot is superseded on both channels, so it was not
+given a table of its own: it falls back to the stock bar, loudly.
 
 ## Licence
 
