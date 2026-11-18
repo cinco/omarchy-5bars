@@ -9,14 +9,12 @@ modified. What it does **not** do is ship a modified copy.
 
 `Bar.qml` in this repo is a ~450-line wrapper. At startup it reads the
 `Bar.qml` of the **installed** Omarchy package, applies an edit table,
-compiles the result in memory, and instantiates that. There are two tables,
-one per generation of the bar (see below), and the first whose anchors all
-match wins. The
+compiles the result in memory, and instantiates that. The
 patched text is never written to disk, so there is no staged copy for anything
 else to replace. `CompiledBars.qml` (a singleton, registered by `qmldir`)
 keeps each compiled text for the rest of the session, so rebuilding the bar
 does not compile it again. Nothing upstream is copied into this repository — the
-only upstream text here is the anchors quoted in the edit tables.
+only upstream text here is the anchors quoted in the edit table.
 
 Two things follow from that, and they are the whole reason for the design:
 
@@ -69,29 +67,29 @@ qs ipc -i <instance> call 5bars status     # shellIsFacade tells you which
 
 ## Checking a new Omarchy release
 
-The tables are the single source of truth: the plugin reads them at runtime
-and the offline checker reads the same files, in the same order.
+The table is the single source of truth: the plugin reads it at runtime and
+the offline checker reads the same file.
 
 ```bash
 python3 dev/apply-edits.py /usr/share/omarchy/shell/plugins/bar/Bar.qml
 ```
 
-Reports each table and which one the plugin will use; exits non-zero when
-neither applies, naming the first edit whose anchor moved in each. Re-anchor
-that edit in the table for that generation; do not hand-edit anything else.
+Exits non-zero when the table does not apply, naming the first edit whose
+anchor moved. Re-anchor that edit; do not hand-edit anything else.
 
-| | `edits.json` (pooled) | `edits-legacy.json` (legacy) |
-|---|---|---|
-| Base | `shell/plugins/bar/Bar.qml`, read from the installed package | same |
-| Verified against | omarchy-dev 4.0.0.r7993.g419a5a7-1; tags `v4.5.0`, `v4.5.0-rc3` (same file as r7442), `v4.5.0-rc2` | omarchy 4.0.5 and 4.0.6 (same file) |
-| That file's sha256 (first 16) | `730e8cba2b12c3df`; `865998cec3114a39`; `ec65a435df1f82af`; `57ff2f8839d2d292` | `a8f27b3d8f29f8b8` |
-| Edits | 34 | 35 |
+| | `edits.json` |
+|---|---|
+| Base | `shell/plugins/bar/Bar.qml`, read from the installed package |
+| Verified against | omarchy-dev 4.0.0.r7993.g419a5a7-1; tags `v4.5.0`, `v4.5.0-rc3` (same file as r7442), `v4.5.0-rc2` |
+| That file's sha256 (first 16) | `730e8cba2b12c3df`; `865998cec3114a39`; `ec65a435df1f82af`; `57ff2f8839d2d292` |
+| Edits | 34 |
 
-The legacy table is 5bars 1.1.1's, unchanged. It stays for as long as a stable
-release ships the bar before the pool; when none does, it can go. The panel
-follows whichever was applied — it tells them apart by `dropBarModule()`, which
-only the legacy bar has — so on 4.0.x it still shows three sections, the centre
-anchor and the transparency switch, and never migrates `shell.json`.
+Until 1.2.2 a second table, `edits-legacy.json`, patched the bar before the
+pool that the stable 4.0.x releases carried, and the panel kept a three-section
+mode with a centre anchor and a transparency switch for it. With 4.5.0 on the
+stable channel both went in 1.3.1 (1.3.0 was tagged without the code that
+stopped reading it, and does not work): a 4.0.x install now gets the stock bar and
+the notification, and 5bars 1.2.2 remains the release for it.
 
 ## The pooled bar (5bars 1.2.0)
 

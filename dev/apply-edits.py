@@ -1,18 +1,15 @@
 #!/usr/bin/env python3
-"""Apply the edit tables to an Omarchy Bar.qml, offline.
+"""Apply the edit table to an Omarchy Bar.qml, offline.
 
-The plugin does this at runtime; this is the same tables applied from a shell,
+The plugin does this at runtime; this is the same table applied from a shell,
 for checking a new Omarchy release before anyone's bar falls back to stock:
 
     python3 dev/apply-edits.py /usr/share/omarchy/shell/plugins/bar/Bar.qml
     python3 dev/apply-edits.py <upstream> <out.qml>      # also write the result
 
-Two tables ship, tried in the plugin's order: edits.json for the pooled bar,
-edits-legacy.json for the bar before it. Each is reported; the first that
-applies is the one the plugin will use, and the one written out. Exits non-zero
-when neither applies, naming the first edit whose anchor no longer matches in
-each, which is the signal to re-anchor it. The tables are the single source of
-truth — the plugin reads the same files.
+Exits non-zero when an anchor no longer matches, naming the first such edit,
+which is the signal to re-anchor it. The table is the single source of truth —
+the plugin reads the same file.
 """
 import json, os, sys
 
@@ -33,17 +30,11 @@ def apply(table):
     return text, f"{len(edits)} edits apply cleanly"
 
 
-used = None
-for edition, table in (("pooled", "edits.json"), ("legacy", "edits-legacy.json")):
-    text, report = apply(table)
-    print(f"{table} ({edition}): {report}")
-    if text is not None and used is None:
-        used = (edition, text)
+text, report = apply("edits.json")
+print(f"edits.json: {report}")
+if text is None:
+    sys.exit(f"the table does not apply to {src}")
 
-if used is None:
-    sys.exit(f"neither table applies to {src}")
-
-print(f"5bars will patch {src} with the {used[0]} table")
 if len(sys.argv) > 2:
-    open(sys.argv[2], "w").write(used[1])
+    open(sys.argv[2], "w").write(text)
     print(f"wrote {sys.argv[2]}")

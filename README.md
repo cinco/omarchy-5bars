@@ -51,10 +51,7 @@ Older configs pinned the centre with `centerAnchor`. Omarchy replaced it with
 the `centerBegin`/`center`/`centerEnd` split and migrated `shell.json` — except
 for a third-party bar, which 5bars is. So 5bars does the same split itself, once,
 for the default and for every screen profile: the anchor stays in `center`, and
-what flanked it moves to the sections either side. That happens only on an
-Omarchy that has the split; on the stable 4.0.x releases the bar still has
-`left`/`center`/`right` and a `centerAnchor`, the panel edits those, and the
-file is left as it is.
+what flanked it moves to the sections either side.
 
 An output with no entry renders the default, and that is also what makes a
 renamed connector a non-event. Hyprland re-enumerates outputs on a replug or a
@@ -212,7 +209,7 @@ carries what belongs to that screen.
 | Default | A screen with its own profile |
 |---|---|
 | <img src="assets/panel-default.png" alt="The default tab: bar position, transparency, and the pills controls" width="330"> | <img src="assets/panel-screen.png" alt="A screen tab: the profile opt-in and this screen's bar toggle" width="330"> |
-| Position, the background (**Opaque**, **Glassy**, **Clear**; a **Transparent bar** switch on stable 4.0.x) and **Pills** live here, because they apply to every screen — and with pills on, the capsule's colour and opacity too. | **Own profile** seeds a copy of the default; **Show the bar here** removes this screen's bar and gives its space back. |
+| Position, the background (**Opaque**, **Glassy**, **Clear**) and **Pills** live here, because they apply to every screen — and with pills on, the capsule's colour and opacity too. | **Own profile** seeds a copy of the default; **Show the bar here** removes this screen's bar and gives its space back. |
 
 It sits in the bar as a single icon:
 
@@ -274,9 +271,7 @@ editing.
 
 5bars changes Omarchy's bar engine, but it does not ship a modified copy of it.
 At startup it reads the `Bar.qml` of the **installed** package, applies an edit
-table in memory, and runs the result. Two tables ship, one per generation of
-Omarchy's bar — `edits.json` and `edits-legacy.json` — and the one whose
-anchors match is used. Two things follow:
+table (`edits.json`) in memory, and runs the result. Two things follow:
 
 - Upstream fixes arrive on their own. The base is whatever version is on your
   machine.
@@ -288,13 +283,13 @@ anchors match is used. Two things follow:
 
 ## Requirements
 
-Omarchy 4 (the Quickshell shell). Both generations of its bar are covered: the
-stable 4.0.x releases (checked against 4.0.5 and 4.0.6), and the pooled bar
-with the `centerBegin`/`center`/`centerEnd` sections and a `background` key,
-as Omarchy 4.5.0 ships it (and `omarchy-dev` from 4.0.0.r7442, checked
-through r7993). No external dependencies, no daemons, no
-network access — everything happens inside `omarchy-shell` and `shell.json`.
-On a bar neither table matches, 5bars loads the stock bar and says why.
+Omarchy 4.5.0 or later — the pooled bar, with the
+`centerBegin`/`center`/`centerEnd` sections and a `background` key (and
+`omarchy-dev` from 4.0.0.r7442, checked through r7993). No external
+dependencies, no daemons, no network access — everything happens inside
+`omarchy-shell` and `shell.json`. On a bar the table does not match, 4.0.x
+included, 5bars loads the stock bar and says why; 5bars 1.2.2 is the last
+release that patches the 4.0.x bar.
 
 ## Install
 

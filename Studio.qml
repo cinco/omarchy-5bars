@@ -11,8 +11,7 @@ import qs.Ui
 // plugin registry's placement helpers only know about bar.layout and would
 // silently retarget the default. A drag on the bar lands by the same rule
 // (Bar.qml's profileConfig), so the two never disagree about where an edit
-// goes. On the legacy bar a move still goes through its dropBarModule(), the
-// same call its drag makes.
+// goes.
 Panel {
   id: root
   moduleName: "cinco.5bars"
@@ -68,19 +67,11 @@ Panel {
     return entry && entry.metadata ? entry.metadata : null
   }
 
-  // Which bar 5bars patched (Bar.qml's `edition`). The legacy one is the bar
-  // before the widget pool, still shipped by the stable 4.0.x releases: three
-  // sections, a centre anchor, a transparency switch, and dropBarModule(),
-  // which the pooled bar does not have.
-  readonly property bool legacy: !!bar && typeof bar.dropBarModule === "function"
-
   // The bar's sections in the order they run along it, as upstream's
   // Util.barSections has them: the center box with a section hanging off each
   // of its edges, and the tray's drawer last, since it is drawn inside the
   // tray rather than on the bar.
-  readonly property var sections: legacy
-    ? ["left", "center", "right"]
-    : ["left", "centerBegin", "center", "centerEnd", "right", "tray"]
+  readonly property var sections: ["left", "centerBegin", "center", "centerEnd", "right", "tray"]
   readonly property var sectionLabels: ({
     "left": "LEFT",
     "centerBegin": "BEFORE CENTER",
@@ -203,18 +194,6 @@ Panel {
     return n
   }
 
-  // Legacy bar only: the pooled one replaced the anchor with the sections on
-  // either side of the centre.
-  function centerAnchorOf(screen) {
-    var key = String(screen || "")
-    if (key !== "" && hasProfile(key)) {
-      var profile = screensConfig[key]
-      if (profile && profile.centerAnchor !== undefined && profile.centerAnchor !== null)
-        return String(profile.centerAnchor)
-    }
-    return String(barConfig.centerAnchor || "")
-  }
-
   function displayName(id) {
     var meta = widgetMeta(id)
     if (meta && meta.displayName) return String(meta.displayName)
@@ -331,10 +310,7 @@ Panel {
       var seeded = JSON.parse(JSON.stringify(config.bar.layout))
       for (var s = 0; s < root.sections.length; s++)
         if (!(seeded[root.sections[s]] instanceof Array)) seeded[root.sections[s]] = []
-      var profile = { layout: seeded }
-      if (root.legacy && config.bar.centerAnchor !== undefined && config.bar.centerAnchor !== null)
-        profile.centerAnchor = String(config.bar.centerAnchor)
-      config.bar.screens[key] = profile
+      config.bar.screens[key] = { layout: seeded }
     })
   }
 
@@ -588,19 +564,6 @@ Panel {
     })
   }
 
-  function setCenterAnchor(value, screen) {
-    var next = String(value) === "none" ? "" : String(value)
-    var key = String(screen || "")
-    mutate(function(config) {
-      ensureBarShape(config)
-      if (key !== "" && config.bar.screens && config.bar.screens[key]) {
-        config.bar.screens[key].centerAnchor = next
-        return
-      }
-      config.bar.centerAnchor = next
-    })
-  }
-
   // Stored as `enabled: false` so that a profile saying nothing about it is on,
   // matching how the layout inherits by omission.
   function screenEnabled(screen) {
@@ -695,15 +658,6 @@ Panel {
     })
   }
 
-  // The legacy bar's switch: it reads `transparent` and knows no `background`.
-  function setTransparent(value) {
-    mutate(function(config) {
-      ensureBarShape(config)
-      config.bar.transparent = value === true
-      if (config.bar.pills === true) config.bar.pills = false
-    })
-  }
-
   function setPills(value) {
     mutate(function(config) {
       ensureBarShape(config)
@@ -761,17 +715,7 @@ Panel {
   // the section when that is empty or not there. The bar matches a written
   // layout to the widgets it already has by entry (BarModel.layoutWidgets), so
   // a widget moved here keeps its instance just as one dragged on the bar does.
-  //
-  // The legacy bar still takes a move through its own dropBarModule(), the
-  // call its drag makes, which was always this panel's way in.
   function moveTo(id, fromSection, toSection, beforeId, screen) {
-    if (legacy) {
-      bar.dropBarModule(
-        { region: String(fromSection), moduleName: String(id), screenName: String(screen || "") },
-        String(toSection),
-        String(beforeId || ""))
-      return
-    }
     var key = String(id)
     var before = String(beforeId || "")
     mutate(function(config) {
@@ -992,20 +936,8 @@ Panel {
             onChanged: function(v) { root.setPosition(v) }
           }
 
-          Toggle {
-            width: parent.width
-            visible: root.legacy
-            label: "Transparent bar"
-            description: root.barConfig.pills === true ? "Switches pills off" : "Applies to every screen"
-            checked: root.barConfig.transparent === true
-            foreground: root.foreground
-            fontFamily: root.fontFamily
-            onClicked: root.setTransparent(!(root.barConfig.transparent === true))
-          }
-
           ButtonGroup {
             width: parent.width
-            visible: !root.legacy
             options: [
               { value: "opaque", label: "Opaque" },
               { value: "glassy", label: "Glassy" },
@@ -1103,23 +1035,6 @@ Panel {
           spacing: Style.space(10)
           // The default is always editable; a screen only once it owns a profile.
           visible: root.activeScreen === "" || root.hasProfile(root.activeScreen)
-
-          Dropdown {
-            width: parent.width
-            visible: root.legacy
-            label: "Center anchor"
-            options: {
-              var out = [{ value: "none", label: "No anchor (center as a group)" }]
-              var entries = root.entriesIn("center", root.activeScreen)
-              for (var i = 0; i < entries.length; i++)
-                out.push({ value: entries[i].id, label: root.displayName(entries[i].id) })
-              return out
-            }
-            value: root.centerAnchorOf(root.activeScreen) === "" ? "none" : root.centerAnchorOf(root.activeScreen)
-            foreground: root.foreground
-            fontFamily: root.fontFamily
-            onChanged: function(v) { root.setCenterAnchor(v, root.activeScreen) }
-          }
 
           Repeater {
             model: root.sections
@@ -1266,20 +1181,14 @@ Panel {
 
               ButtonGroup {
                 width: parent.width
-                options: root.legacy
-                  ? [
-                      { value: "left", label: "Left" },
-                      { value: "center", label: "Center" },
-                      { value: "right", label: "Right" }
-                    ]
-                  : [
-                      { value: "left", label: "Left" },
-                      { value: "centerBegin", label: "◂ Ctr" },
-                      { value: "center", label: "Center" },
-                      { value: "centerEnd", label: "Ctr ▸" },
-                      { value: "right", label: "Right" },
-                      { value: "tray", label: "Tray" }
-                    ]
+                options: [
+                  { value: "left", label: "Left" },
+                  { value: "centerBegin", label: "◂ Ctr" },
+                  { value: "center", label: "Center" },
+                  { value: "centerEnd", label: "Ctr ▸" },
+                  { value: "right", label: "Right" },
+                  { value: "tray", label: "Tray" }
+                ]
                 value: root.addSection
                 foreground: root.foreground
                 fontFamily: root.fontFamily
