@@ -164,8 +164,14 @@
   {
     "label": "injectProps teardown guard",
     "count": 1,
-    "old": "    function injectProps() {\n      var target = activeItem\n      if (!target) return\n      // Ahead of bar: a widget can start laying itself out the moment it has\n      // a bar, as the indicators do by reporting which are already active.\n      if (\"fixedEdge\" in target) target.fixedEdge = fixedEdge\n      if (\"bar\" in target) target.bar = firstParty\n        ? root : root.pluginBarApiFor(pluginApiId, moduleName, registered)\n",
-    "new": "    function injectProps() {\n      var bar = root\n      var target = activeItem\n      if (!bar || !target) return\n      // Ahead of bar: a widget can start laying itself out the moment it has\n      // a bar, as the indicators do by reporting which are already active.\n      if (\"fixedEdge\" in target) target.fixedEdge = fixedEdge\n      // 5bars' own Studio panel needs the real bar: it reads the widget\n      // registry, the theme palette and the shell off it, none of which the\n      // PluginBarApi facade carries. Every OTHER third-party widget keeps the\n      // sandbox upstream gave it.\n      if (\"bar\" in target) target.bar = (firstParty || pluginApiId === \"cinco.5bars\")\n        ? bar : bar.pluginBarApiFor(pluginApiId, moduleName, registered)\n"
+    "old": "    function injectProps() {\n      var target = activeItem\n      if (!target) return\n",
+    "new": "    function injectProps() {\n      var bar = root\n      var target = activeItem\n      if (!bar || !target) return\n"
+  },
+  {
+    "label": "injectProps hands 5bars the real bar",
+    "count": 1,
+    "old": "      if (\"bar\" in target) target.bar = firstParty\n        ? root : root.pluginBarApiFor(pluginApiId, moduleName, registered)\n",
+    "new": "      // 5bars' own Studio panel needs the real bar: it reads the widget\n      // registry, the theme palette and the shell off it, none of which the\n      // PluginBarApi facade carries. Every OTHER third-party widget keeps the\n      // sandbox upstream gave it.\n      if (\"bar\" in target) target.bar = (firstParty || pluginApiId === \"cinco.5bars\")\n        ? bar : bar.pluginBarApiFor(pluginApiId, moduleName, registered)\n"
   },
   {
     "label": "pills state",

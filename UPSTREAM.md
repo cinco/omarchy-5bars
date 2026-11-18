@@ -83,9 +83,9 @@ that edit in the table for that generation; do not hand-edit anything else.
 | | `edits.json` (pooled) | `edits-legacy.json` (legacy) |
 |---|---|---|
 | Base | `shell/plugins/bar/Bar.qml`, read from the installed package | same |
-| Verified against | omarchy-dev 4.0.0.r7442.gbda3aaf-1; tag `v4.5.0-rc2` | omarchy 4.0.5 and 4.0.6 (same file) |
-| That file's sha256 (first 16) | `ec65a435df1f82af`; `57ff2f8839d2d292` | `a8f27b3d8f29f8b8` |
-| Edits | 33 | 35 |
+| Verified against | omarchy-dev 4.0.0.r7993.g419a5a7-1; tags `v4.5.0`, `v4.5.0-rc3` (same file as r7442), `v4.5.0-rc2` | omarchy 4.0.5 and 4.0.6 (same file) |
+| That file's sha256 (first 16) | `730e8cba2b12c3df`; `865998cec3114a39`; `ec65a435df1f82af`; `57ff2f8839d2d292` | `a8f27b3d8f29f8b8` |
+| Edits | 34 | 35 |
 
 The legacy table is 5bars 1.1.1's, unchanged. It stays for as long as a stable
 release ships the bar before the pool; when none does, it can go. The panel
@@ -137,6 +137,16 @@ pulled from, and both the drop and the removal edit the profile through
 The pooled table no longer matches r7083 (`v4.5.0-rc1`), whose drop has no
 `writeLayout`. That snapshot is superseded on both channels, so it was not
 given a table of its own: it falls back to the stock bar, loudly.
+
+## The tray flag (5bars 1.2.2)
+
+r7993 tells a widget whether it sits in the tray's drawer, with an
+`inTraySection` line in the middle of `injectProps()`. One edit covered that
+whole function head — the teardown guard and the line that hands 5bars' panel
+the real bar — so it stopped matching and the bar fell back to stock. It is
+now two edits, one per line it changes, neither spanning the new one, so the
+same table matches r7993, 4.5.0 and the release candidates. The flag is derived
+from the slot's own section, so nothing per-screen hangs off it.
 
 ## Licence
 
