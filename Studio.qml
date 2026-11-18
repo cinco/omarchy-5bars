@@ -105,7 +105,9 @@ Panel {
   // Values reaching Button labels, tooltips and PanelHero details are rendered
   // by qs.Ui components that declare no textFormat, so Qt treats them as
   // AutoText and interprets markup. Anything that did not come from this
-  // plugin's own source is stripped of angle brackets and bounded first.
+  // plugin's own source is stripped of angle brackets and bounded first. The
+  // panel's own Text items declare PlainText as well, so a value that skips
+  // this still renders as the characters it is.
   function safeText(value, limit) {
     return String(value === undefined || value === null ? "" : value)
       .replace(/[<>]/g, "")
@@ -194,12 +196,12 @@ Panel {
     return n
   }
 
+  // Both sources are untrusted: a manifest's displayName is whatever the
+  // widget's author wrote, and custom command/qml modules have no manifest, so
+  // they show the raw id from shell.json.
   function displayName(id) {
     var meta = widgetMeta(id)
-    if (meta && meta.displayName) return String(meta.displayName)
-    // Custom command/qml modules have no manifest; show the raw id, which came
-    // from shell.json and is therefore untrusted.
-    return safeText(id, 80)
+    return safeText(meta && meta.displayName ? meta.displayName : id, 80)
   }
 
   function isPlaced(id, screen) {
@@ -810,6 +812,7 @@ Panel {
           fontFamily: root.fontFamily
           iconComponent: Component {
             Text {
+              textFormat: Text.PlainText
               text: "󰍹"
               color: root.foreground
               font.family: root.fontFamily
@@ -872,6 +875,8 @@ Panel {
           visible: root.activeScreen !== ""
 
           Text {
+
+            textFormat: Text.PlainText
             width: parent.width
             text: root.safeText(root.outputDetail(root.activeScreen), 70)
             color: root.dim
@@ -897,6 +902,8 @@ Panel {
           }
 
           Text {
+
+            textFormat: Text.PlainText
             width: parent.width
             visible: !root.hasProfile(root.activeScreen)
             text: "This screen renders the default layout. Giving it a profile starts from a copy of the default, so you edit down from what is already there."
@@ -1059,6 +1066,8 @@ Panel {
               }
 
               Text {
+
+                textFormat: Text.PlainText
                 width: parent.width
                 visible: parent.sectionOpen && root.entriesIn(modelData, root.activeScreen).length === 0
                 text: "empty"
@@ -1082,6 +1091,8 @@ Panel {
                   readonly property int sectionAt: root.sections.indexOf(entry.section)
 
                   Text {
+
+                    textFormat: Text.PlainText
                     width: parent.width - controls.width - Style.space(4)
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.displayName(entry.id)
@@ -1207,6 +1218,8 @@ Panel {
               }
 
               Text {
+
+                textFormat: Text.PlainText
                 width: parent.width
                 visible: root.matchingWidgets.length === 0
                 text: root.availableWidgets.length === 0
@@ -1252,6 +1265,8 @@ Panel {
               }
 
               Text {
+
+                textFormat: Text.PlainText
                 width: parent.width
                 visible: root.matchingWidgets.length > root.addViewportRows
                 text: root.matchingWidgets.length + " widgets — scroll, or type to narrow"
