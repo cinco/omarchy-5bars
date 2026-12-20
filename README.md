@@ -218,10 +218,16 @@ It sits in the bar as a single icon:
 Getting it onto the bar the first time takes a config edit:
 
 ```bash
-jq '.bar.layout.right = ([{"id":"cinco.5bars"}] + .bar.layout.right)' \
-  ~/.config/omarchy/shell.json > /tmp/s.json \
-  && install -m600 /tmp/s.json ~/.config/omarchy/shell.json
+tmp=$(mktemp ~/.config/omarchy/shell.json.XXXXXX) \
+  && jq '.bar.layout.right = ([{"id":"cinco.5bars"}] + .bar.layout.right)' \
+    ~/.config/omarchy/shell.json > "$tmp" \
+  && install -m600 "$tmp" ~/.config/omarchy/shell.json
+rm -f "$tmp"
 ```
+
+The copy goes to a private file next to `shell.json` (`mktemp` creates it
+`0600`), not to a shared path in `/tmp`, and it is removed whether `jq`
+succeeds or not.
 
 `omarchy bar put cinco.5bars` looks like the right command and is not: for a
 plugin declaring both a bar and a widget under one id, it means *make this the
