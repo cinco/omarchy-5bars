@@ -94,16 +94,27 @@ Item {
     }
   }
 
+  // An edit is one old/new pair, or `variants`: several pairs for an anchor
+  // that reads differently across supported releases. The first variant whose
+  // anchor matches exactly `count` times is applied; the others must not be
+  // the ones the release carries, so an edit still fails when none matches.
   function applyEdits(source, tableText) {
     var text = source
     var table = JSON.parse(tableText)
     for (var i = 0; i < table.length; i++) {
       var edit = table[i]
-      var seen = text.split(edit.old).length - 1
-      if (seen !== edit.count)
+      var variants = Array.isArray(edit.variants) ? edit.variants : [{ old: edit.old, new: edit.new }]
+      var chosen = null
+      var counts = []
+      for (var v = 0; v < variants.length; v++) {
+        var seen = text.split(variants[v].old).length - 1
+        counts.push(seen)
+        if (chosen === null && seen === edit.count) chosen = variants[v]
+      }
+      if (chosen === null)
         throw new Error("edit '" + edit.label + "' expected " + edit.count
-          + " match(es), found " + seen)
-      text = text.split(edit.old).join(edit.new)
+          + " match(es), found " + counts.join(" / "))
+      text = text.split(chosen.old).join(chosen.new)
     }
     return text
   }

@@ -182,8 +182,16 @@
   {
     "label": "pills win over a clear background",
     "count": 1,
-    "old": "    var look = config.background || (config.transparent === true ? \"none\" : \"opaque\")\n    setRequestedTransparency(look === \"none\")\n",
-    "new": "    pills = config.pills === true\n    configPillColor = typeof config.pillColor === \"string\" ? config.pillColor : \"\"\n    configPillBorderColor = typeof config.pillBorderColor === \"string\" ? config.pillBorderColor : \"\"\n    configPillOpacity = normalizePillAlpha(config.pillOpacity)\n    configPillBorderOpacity = normalizePillAlpha(config.pillBorderOpacity)\n    var look = config.background || (config.transparent === true ? \"none\" : \"opaque\")\n    // Never ask for the sampled foreground while pills are on: the capsules\n    // are the contrast, and the theme text colour is the one that reads on\n    // them. The background is left in the file untouched, so switching pills\n    // off lands on whatever look it describes.\n    setRequestedTransparency(!pills && look === \"none\")\n"
+    "variants": [
+      {
+        "old": "    var look = config.background || (config.transparent === false ? \"opaque\" : \"none\")\n    setRequestedTransparency(look === \"none\")\n",
+        "new": "    pills = config.pills === true\n    configPillColor = typeof config.pillColor === \"string\" ? config.pillColor : \"\"\n    configPillBorderColor = typeof config.pillBorderColor === \"string\" ? config.pillBorderColor : \"\"\n    configPillOpacity = normalizePillAlpha(config.pillOpacity)\n    configPillBorderOpacity = normalizePillAlpha(config.pillBorderOpacity)\n    var look = config.background || (config.transparent === false ? \"opaque\" : \"none\")\n    // Never ask for the sampled foreground while pills are on: the capsules\n    // are the contrast, and the theme text colour is the one that reads on\n    // them. The background is left in the file untouched, so switching pills\n    // off lands on whatever look it describes.\n    setRequestedTransparency(!pills && look === \"none\")\n"
+      },
+      {
+        "old": "    var look = config.background || (config.transparent === true ? \"none\" : \"opaque\")\n    setRequestedTransparency(look === \"none\")\n",
+        "new": "    pills = config.pills === true\n    configPillColor = typeof config.pillColor === \"string\" ? config.pillColor : \"\"\n    configPillBorderColor = typeof config.pillBorderColor === \"string\" ? config.pillBorderColor : \"\"\n    configPillOpacity = normalizePillAlpha(config.pillOpacity)\n    configPillBorderOpacity = normalizePillAlpha(config.pillBorderOpacity)\n    var look = config.background || (config.transparent === true ? \"none\" : \"opaque\")\n    // Never ask for the sampled foreground while pills are on: the capsules\n    // are the contrast, and the theme text colour is the one that reads on\n    // them. The background is left in the file untouched, so switching pills\n    // off lands on whatever look it describes.\n    setRequestedTransparency(!pills && look === \"none\")\n"
+      }
+    ]
   },
   {
     "label": "pills paint no strip",

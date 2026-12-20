@@ -77,11 +77,18 @@ python3 dev/apply-edits.py /usr/share/omarchy/shell/plugins/bar/Bar.qml
 Exits non-zero when the table does not apply, naming the first edit whose
 anchor moved. Re-anchor that edit; do not hand-edit anything else.
 
+When a supported release rewrites an anchor rather than moving it, the edit
+keeps one `variants` entry per wording, each with its own `old` and `new`, and
+the first one matching exactly `count` times is applied. 4.6.0 flipped the
+bar's default background from opaque to clear, so `pills win over a clear
+background` carries the 4.6 line and the 4.5 line, and each keeps its own
+release's default. An edit with no matching variant fails like any other.
+
 | | `edits.json` |
 |---|---|
 | Base | `shell/plugins/bar/Bar.qml`, read from the installed package |
-| Verified against | omarchy-dev 4.0.0.r7993.g419a5a7-1; tags `v4.5.0`, `v4.5.0-rc3` (same file as r7442), `v4.5.0-rc2` |
-| That file's sha256 (first 16) | `730e8cba2b12c3df`; `865998cec3114a39`; `ec65a435df1f82af`; `57ff2f8839d2d292` |
+| Verified against | omarchy-dev 4.0.0.r7993.g419a5a7-1; tags `v4.5.0`, `v4.5.0-rc3` (same file as r7442), `v4.5.0-rc2`; tags `v4.6.0` and `v4.6.1` (same file); omarchy-dev 4.6.0.r9521.g9623d41-1 |
+| That file's sha256 (first 16) | `730e8cba2b12c3df`; `865998cec3114a39`; `ec65a435df1f82af`; `57ff2f8839d2d292`; `c6de96efd2f7f52f`; `dadbd0c47eee2905` |
 | Edits | 34 |
 
 Until 1.2.2 a second table, `edits-legacy.json`, patched the bar before the
