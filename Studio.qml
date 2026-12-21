@@ -385,6 +385,12 @@ Panel {
   // every bar", so the placement stays exactly as per-screen as the user asked
   // for. Writing into `bar.layout` would enable it too -- by putting it on
   // every screen, which is the bug.
+  //
+  // From Omarchy 4.6 enabling is only half of it: the host lists an enabled
+  // widget but compiles it only when `bar.layout` places it. The marker still
+  // decides whether a per-screen widget is listed at all; the wrapper compiles
+  // the ones the host listed and skipped (Bar.qml, "widgets only a screen
+  // profile places").
   function ensureLoadable(config, key) {
     if (isFirstParty(key)) return
     if (!(config.plugins instanceof Array)) config.plugins = []

@@ -230,7 +230,7 @@ Item {
     // `required` declarations. (E1b.)
     var created = component.createObject(root, {
       omarchyPath: root.omarchyPath,
-      barWidgetRegistry: root.barWidgetRegistry,
+      barWidgetRegistry: screenRegistry,
       barConfig: null,
       shell: root.shell,
       manifest: null
@@ -271,7 +271,7 @@ Item {
       created.omarchyPath = root.omarchyPath
       created.shell = root.shell
       created.manifest = root.manifest
-      created.barWidgetRegistry = root.barWidgetRegistry
+      created.barWidgetRegistry = screenRegistry
       if ("pluginRegistry" in created) created.pluginRegistry = root.pluginRegistry
       created.barConfig = root.barConfig
     }
@@ -364,7 +364,7 @@ Item {
   property bool upstreamRead: false
   property bool editsRead: false
 
-  onSourcesReadyChanged: if (sourcesReady && mode === "starting") { healRegistry(); build() }
+  onSourcesReadyChanged: if (sourcesReady && mode === "starting") { healRegistry(); syncScreenWidgets(); build() }
 
   // ── a registry of dead components ──────────────────────────────────────
   // The host hands a third-party bar a *snapshot* of the widget registry: the
@@ -387,12 +387,18 @@ Item {
   // facade before mutateShellConfig() returns, so the registry is live again
   // by the time build() reads it. Once per instance: if the snapshot is still
   // dead after that, this is not the failure it was written for.
+  //
+  // Only widgets the default layout places count. From Omarchy 4.6 the host
+  // registers every other enabled widget with a null component on purpose
+  // (see "widgets only a screen profile places" below), and a widget that
+  // sits only on a screen profile is not a dead one.
   function registryDead() {
     var widgets = barWidgetRegistry ? barWidgetRegistry.widgets : null
     if (!widgets) return false
-    for (var id in widgets) {
+    var placed = layoutIds(barConfig ? barConfig.layout : null, {})
+    for (var id in placed) {
       var entry = widgets[id]
-      if (entry && entry.component === null) return true
+      if (entry && !entry.component) return true
     }
     return false
   }
@@ -411,9 +417,175 @@ Item {
     if (registryDead()) console.warn("5bars: registry snapshot still dead after the refresh; widgets may not render until the next config change")
   }
 
+  // ── widgets only a screen profile places ───────────────────────────────
+  // Omarchy 4.6 compiles a bar widget only when `bar.layout` places it
+  // (syncPluginWidgets in shell.qml: `placed` is findEntryLocation() on the
+  // `bar:` subtree, which walks `bar.layout` and nothing else). Every other
+  // enabled widget is registered with its metadata and a null component, so
+  // the editor can still list it. A widget that only a screen profile places
+  // therefore reaches the patched bar with no component, its slot falls
+  // through to the empty module, and it renders 0x0: on the screen, in
+  // shell.json, and invisible.
+  //
+  // The host's answer to "should this load" is unchanged and still decides:
+  // a widget the host does not list is disabled, and nothing here loads it.
+  // What 5bars adds is the compile the host skipped, for exactly the ids a
+  // screen profile places and the default layout does not. Those in the
+  // default layout are the host's to compile; doing it here too would swap
+  // the slot's component when the host's load lands, rebuilding the widget
+  // and briefly running two of it.
+  //
+  // The entry point comes from the plugin's own manifest.json, in the
+  // sourceDir the host stamped on the registry metadata, and has to name a
+  // file inside it.
+  property var screenComponents: ({})   // id -> { url, component }; null while loading
+
+  function layoutIds(layout, into) {
+    if (!layout || typeof layout !== "object") return into
+    for (var section in layout) {
+      var entries = layout[section]
+      if (!Array.isArray(entries)) continue
+      for (var i = 0; i < entries.length; i++) {
+        var entry = entries[i]
+        var id = String(entry && typeof entry === "object" ? entry.id || "" : entry || "")
+        if (id !== "") into[id] = true
+      }
+    }
+    return into
+  }
+
+  function screenOnlyIds() {
+    var placed = layoutIds(barConfig ? barConfig.layout : null, {})
+    var screens = barConfig && barConfig.screens && typeof barConfig.screens === "object" ? barConfig.screens : {}
+    var out = {}
+    for (var name in screens) {
+      var ids = layoutIds(screens[name] ? screens[name].layout : null, {})
+      for (var id in ids) if (!placed[id]) out[id] = true
+    }
+    return out
+  }
+
+  function screenWidgetUrl(id, metadata) {
+    var dir = metadata ? String(metadata.sourceDir || "").replace(/\/+$/, "") : ""
+    if (dir.charAt(0) !== "/") return ""
+    var reader = manifestReader.createObject(root, { path: dir + "/manifest.json" })
+    var text = reader ? reader.text() : ""
+    if (reader) reader.destroy()
+    var manifest
+    try { manifest = JSON.parse(text) } catch (e) { return "" }
+    if (!manifest || manifest.id !== id || !Array.isArray(manifest.kinds)
+        || manifest.kinds.indexOf("bar-widget") === -1) return ""
+    var entryPoint = manifest.entryPoints ? String(manifest.entryPoints.barWidget || "") : ""
+    if (!/^[\w.\/-]+\.qml$/.test(entryPoint) || entryPoint.charAt(0) === "/"
+        || entryPoint.split("/").indexOf("..") !== -1) return ""
+    return "file://" + dir + "/" + entryPoint
+  }
+
+  function syncScreenWidgets() {
+    var host = barWidgetRegistry ? barWidgetRegistry.widgets : null
+    if (!host || !barConfig) return
+    var wanted = screenOnlyIds()
+    var next = {}
+    var load = []
+    for (var id in wanted) {
+      var entry = host[id]
+      if (!entry || entry.component) continue
+      var url = screenWidgetUrl(id, entry.metadata)
+      if (url === "") continue
+      var have = screenComponents[id]
+      if (have && have.url === url) { next[id] = have; continue }
+      next[id] = { url: url, component: null }
+      load.push(id)
+    }
+    var dropped = []
+    for (var old in screenComponents)
+      if (next[old] !== screenComponents[old] && screenComponents[old].component)
+        dropped.push(screenComponents[old].component)
+    if (load.length === 0 && dropped.length === 0
+        && Object.keys(next).length === Object.keys(screenComponents).length) return
+    // Claim the ids before compiling: a component the engine has cached is
+    // Ready at once, and its handler must find the claim it belongs to.
+    screenComponents = next
+    for (var d = 0; d < dropped.length; d++) dropped[d].destroy()
+    for (var l = 0; l < load.length; l++) compileScreenWidget(load[l], next[load[l]].url)
+  }
+
+  function compileScreenWidget(id, url) {
+    var component = Qt.createComponent(url, Component.Asynchronous)
+    function done() {
+      if (component.status === Component.Loading) return
+      var claim = screenComponents[id]
+      if (!claim || claim.url !== url || claim.component) { component.destroy(); return }
+      if (component.status !== Component.Ready) {
+        // The claim stays, so a failing widget is not recompiled on every
+        // config write; changing its manifest or placement retries it.
+        console.warn("5bars: " + id + " failed to load: " + component.errorString())
+        component.destroy()
+        return
+      }
+      var next = {}
+      for (var k in screenComponents) next[k] = screenComponents[k]
+      next[id] = { url: url, component: component }
+      screenComponents = next
+      console.log("5bars: compiled " + id + ", which only a screen profile places")
+    }
+    if (component.status === Component.Loading) component.statusChanged.connect(done)
+    else done()
+  }
+
+  Component {
+    id: manifestReader
+    FileView { blockLoading: true; blockAllReads: true; printErrors: false }
+  }
+
+  // What the bar is handed in place of the host's snapshot: the same entries,
+  // with the components compiled above filled into the slots the host left
+  // null. Same surface as PluginBarWidgetRegistryApi, which is all the bar
+  // and the panel read.
+  QtObject {
+    id: screenRegistry
+
+    readonly property var widgets: {
+      var host = root.barWidgetRegistry ? root.barWidgetRegistry.widgets : null
+      var local = root.screenComponents
+      if (!host) return ({})
+      var out = {}
+      for (var id in host) {
+        var entry = host[id]
+        var mine = local[id]
+        out[id] = entry && !entry.component && mine && mine.component
+          ? { component: mine.component, metadata: entry.metadata } : entry
+      }
+      return out
+    }
+    readonly property int revision: root.barWidgetRegistry ? root.barWidgetRegistry.revision : 0
+
+    function metadataFor(id) {
+      var entry = widgets[String(id || "")]
+      return entry ? entry.metadata : null
+    }
+
+    function availableIds() {
+      return Object.keys(widgets)
+    }
+
+    function has(id) {
+      return widgets[String(id || "")] !== undefined
+    }
+  }
+
+  Connections {
+    target: root.barWidgetRegistry
+    ignoreUnknownSignals: true
+    function onWidgetsChanged() { root.syncScreenWidgets() }
+  }
+
   onInnerChanged: handOver()
-  onBarConfigChanged: if (inner) inner.barConfig = barConfig
-  onBarWidgetRegistryChanged: if (inner) inner.barWidgetRegistry = barWidgetRegistry
+  onBarConfigChanged: {
+    if (inner) inner.barConfig = barConfig
+    syncScreenWidgets()
+  }
+  onBarWidgetRegistryChanged: syncScreenWidgets()
 
   // The host re-runs configureBar on reloads, which points shell.bar back at
   // the wrapper. Put it back.
@@ -462,6 +634,9 @@ Item {
         handedOver: !!(root.shell && root.inner && root.shell.bar === root.inner),
         shellIsFacade: root.shellIsFacade,
         slots: root.inner && root.inner.moduleSlots ? root.inner.moduleSlots.length : 0,
+        screenWidgets: Object.keys(root.screenComponents).map(function(id) {
+          return id + (root.screenComponents[id].component ? "" : " (loading)")
+        }),
         screens: root.inner && root.inner.enabledScreens
           ? root.inner.enabledScreens.map(function(s) { return String(s.name) }) : []
       })

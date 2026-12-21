@@ -356,6 +356,10 @@ keeps a per-screen widget from being treated as switched off for the crime of
 not being in the default layout. Taking the widget off the last screen takes
 the entry back out.
 
+From Omarchy 4.6 the host also compiles a widget only when the default layout
+places it, so 5bars compiles the per-screen ones itself. It does that only for
+widgets the host has enabled; `UPSTREAM.md` has the details.
+
 ## Licence
 
 MIT. The bar engine is derived from Omarchy's own (MIT, David Heinemeier

@@ -87,8 +87,8 @@ release's default. An edit with no matching variant fails like any other.
 | | `edits.json` |
 |---|---|
 | Base | `shell/plugins/bar/Bar.qml`, read from the installed package |
-| Verified against | omarchy-dev 4.0.0.r7993.g419a5a7-1; tags `v4.5.0`, `v4.5.0-rc3` (same file as r7442), `v4.5.0-rc2`; tags `v4.6.0` and `v4.6.1` (same file); omarchy-dev 4.6.0.r9521.g9623d41-1 |
-| That file's sha256 (first 16) | `730e8cba2b12c3df`; `865998cec3114a39`; `ec65a435df1f82af`; `57ff2f8839d2d292`; `c6de96efd2f7f52f`; `dadbd0c47eee2905` |
+| Verified against | omarchy-dev 4.0.0.r7993.g419a5a7-1; tags `v4.5.0`, `v4.5.0-rc3` (same file as r7442), `v4.5.0-rc2`; tags `v4.6.0` and `v4.6.1` (same file); omarchy-dev 4.6.0.r9521.g9623d41-1; omarchy 4.6.0.r9540.gb138f8a-1 |
+| That file's sha256 (first 16) | `730e8cba2b12c3df`; `865998cec3114a39`; `ec65a435df1f82af`; `57ff2f8839d2d292`; `c6de96efd2f7f52f`; `dadbd0c47eee2905`; `2f119462e7a906ea` |
 | Edits | 34 |
 
 Until 1.2.2 a second table, `edits-legacy.json`, patched the bar before the
@@ -152,6 +152,34 @@ the real bar — so it stopped matching and the bar fell back to stock. It is
 now two edits, one per line it changes, neither spanning the new one, so the
 same table matches r7993, 4.5.0 and the release candidates. The flag is derived
 from the slot's own section, so nothing per-screen hangs off it.
+
+## Placement-gated compiling (5bars 1.3.5)
+
+Omarchy 4.6 stopped compiling every enabled bar widget. `syncPluginWidgets()`
+in `shell.qml` now builds a widget's component only when `bar.layout` places
+it; every other enabled widget is registered with its metadata and
+`component: null`, so the editor can still list it without compiling its QML.
+`placed` is `findEntryLocation()` on the `bar:` subtree, which knows nothing of
+`bar.screens`. No anchor moved, so the table kept applying and the bar kept
+coming up patched — with every widget that only a screen profile places
+rendering 0x0.
+
+The wrapper now fills that gap and nothing more:
+
+- It hands the bar `screenRegistry` instead of the host's snapshot: the same
+  entries, with a component filled into each slot the host left null.
+- It compiles only ids that a screen profile places and the default layout
+  does not, and only when the host lists them. A widget the host does not list
+  is disabled, and stays unloaded. Ids in `bar.layout` stay the host's to
+  compile, so a slot never swaps between two components for one widget.
+- The entry point is read from the plugin's own `manifest.json`, in the
+  `sourceDir` the host stamped on the metadata, and must be a relative `.qml`
+  path inside it.
+- `registryDead()` counts only ids in `bar.layout`. A widget that sits only on
+  a screen profile now has a null component by design, not a dead one.
+
+`omarchy-shell 5bars status` lists the widgets compiled this way under
+`screenWidgets`.
 
 ## Licence
 
