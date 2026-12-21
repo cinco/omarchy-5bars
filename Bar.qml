@@ -397,6 +397,7 @@ Item {
     if (!widgets) return false
     var placed = layoutIds(barConfig ? barConfig.layout : null, {})
     for (var id in placed) {
+      if (id === ownId) continue
       var entry = widgets[id]
       if (entry && !entry.component) return true
     }
@@ -435,10 +436,16 @@ Item {
   // the slot's component when the host's load lands, rebuilding the widget
   // and briefly running two of it.
   //
+  // 5bars' own widget, the panel button, is never compiled by the host at
+  // all. Its id is the active bar's id too, and findEntryLocation() answers
+  // "bar-option" for that id before it looks at the layout, so the host never
+  // reads it as placed. Wherever it sits, the compile is ours.
+  //
   // The entry point comes from the plugin's own manifest.json, in the
   // sourceDir the host stamped on the registry metadata, and has to name a
   // file inside it.
   property var screenComponents: ({})   // id -> { url, component }; null while loading
+  readonly property string ownId: manifest && manifest.id ? String(manifest.id) : "cinco.5bars"
 
   function layoutIds(layout, into) {
     if (!layout || typeof layout !== "object") return into
@@ -454,13 +461,14 @@ Item {
     return into
   }
 
-  function screenOnlyIds() {
+  function idsToCompile() {
     var placed = layoutIds(barConfig ? barConfig.layout : null, {})
     var screens = barConfig && barConfig.screens && typeof barConfig.screens === "object" ? barConfig.screens : {}
     var out = {}
+    if (placed[ownId]) out[ownId] = true
     for (var name in screens) {
       var ids = layoutIds(screens[name] ? screens[name].layout : null, {})
-      for (var id in ids) if (!placed[id]) out[id] = true
+      for (var id in ids) if (!placed[id] || id === ownId) out[id] = true
     }
     return out
   }
@@ -484,7 +492,7 @@ Item {
   function syncScreenWidgets() {
     var host = barWidgetRegistry ? barWidgetRegistry.widgets : null
     if (!host || !barConfig) return
-    var wanted = screenOnlyIds()
+    var wanted = idsToCompile()
     var next = {}
     var load = []
     for (var id in wanted) {
@@ -527,7 +535,7 @@ Item {
       for (var k in screenComponents) next[k] = screenComponents[k]
       next[id] = { url: url, component: component }
       screenComponents = next
-      console.log("5bars: compiled " + id + ", which only a screen profile places")
+      console.log("5bars: compiled " + id + ", which the host left uncompiled")
     }
     if (component.status === Component.Loading) component.statusChanged.connect(done)
     else done()

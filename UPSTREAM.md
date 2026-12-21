@@ -175,8 +175,15 @@ The wrapper now fills that gap and nothing more:
 - The entry point is read from the plugin's own `manifest.json`, in the
   `sourceDir` the host stamped on the metadata, and must be a relative `.qml`
   path inside it.
-- `registryDead()` counts only ids in `bar.layout`. A widget that sits only on
-  a screen profile now has a null component by design, not a dead one.
+- 5bars' own widget, the panel button, is compiled by the wrapper wherever it
+  sits (5bars 1.3.6). Its id is also the active bar's, and
+  `findEntryLocation()` answers `bar-option` for it before reading the layout,
+  so the host never counts it as placed. Without it the button was gone, and
+  so was the panel's one-time repair of `plugins[]` markers, which runs when
+  the button is built.
+- `registryDead()` counts only ids in `bar.layout`, minus 5bars' own. A widget
+  that sits only on a screen profile now has a null component by design, not a
+  dead one.
 
 `omarchy-shell 5bars status` lists the widgets compiled this way under
 `screenWidgets`.
